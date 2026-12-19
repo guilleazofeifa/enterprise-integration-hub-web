@@ -17,4 +17,4 @@ The hub only enables that in Development (and the compose file runs Production),
 `npm start` (dev server) · `npm run build` · `npm test` (Vitest)
 
 ## Phases
-1. Shell, sign-in, role-based menu (done) · 2. Customers · 3. Orders · 4. Dashboard · 5. ERP faults and ops links · 6. Docker · 7. Polish
+1. Shell, sign-in, role-based menu (done) · 2. Customers (done) · 3. Orders · 4. Dashboard · 5. ERP faults and ops links · 6. Docker · 7. Polish

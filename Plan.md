@@ -35,7 +35,7 @@ El navegador llama directo a las APIs, así que necesitan CORS para `http://loca
 ## Fases (una rama/PR por fase, desde `develop`)
 0. **Hecha.** Repo, README, CI (GitHub Actions: prettier, build, test).
 1. **Hecha.** Scaffold Angular + Material + MSAL, shell, rutas protegidas, `whoami` y control por rol.
-2. Clientes: lista, crear, editar con `If-Match` y manejo de 412.
+2. **Hecha.** Clientes: lista, crear, editar con `If-Match` y manejo de 412.
 3. Órdenes: búsqueda vía Query, crear, detalle por id + customerId, editar status/amount, manejo de 409.
 4. Dashboard con summary (gráficos simples) y auto-refresh.
 5. Panel de fallos del ERP + vista de la orden en el ERP (comparar estado hub vs ERP) y enlaces de observabilidad.
