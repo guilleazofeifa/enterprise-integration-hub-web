@@ -1,16 +1,19 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { firstValueFrom, isObservable } from 'rxjs';
 import { AuthService } from './auth.service';
-import { Role } from './config';
+import { Role, config } from './config';
 import { describeError } from './error.interceptor';
 import { canReadGuard } from './role.guard';
 
 function setup(roles: Role[] | null) {
   TestBed.configureTestingModule({
     providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
       {
         provide: MsalService,
         useValue: { instance: { getAllAccounts: () => [{ username: 'a@b.c' }] } },
@@ -54,6 +57,25 @@ describe('canReadGuard', () => {
   it('sends an Auditor to /forbidden', async () => {
     setup(['Auditor']);
     expect(await run()).toEqual({ url: '/forbidden' });
+  });
+
+  // Regression: guards run before the shell is created, so on a first visit nothing else asks for /whoami.
+  it('asks for /whoami itself when nobody has yet, and does not wait forever', async () => {
+    setup(null);
+    const http = TestBed.inject(HttpTestingController);
+    const answer = run();
+    http
+      .expectOne(`${config.api.orders}/whoami`)
+      .flush({ subject: 's', scopes: [], roles: ['Operator'] });
+    expect(await answer).toBe(true);
+  });
+
+  it('sends /whoami only once when the shell asks too', () => {
+    const auth = setup(null);
+    const http = TestBed.inject(HttpTestingController);
+    void run();
+    auth.load();
+    http.expectOne(`${config.api.orders}/whoami`);
   });
 });
 

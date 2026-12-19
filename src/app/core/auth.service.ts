@@ -22,7 +22,12 @@ export class AuthService {
   readonly canRead = computed(() => this.hasAny('Administrator', 'Operator', 'Viewer'));
   readonly canWrite = computed(() => this.hasAny('Administrator', 'Operator'));
 
+  private requested = false;
+
+  /** Reads /whoami once; the route guards and the shell may both ask, and only the first call goes out. */
   load() {
+    if (this.requested) return;
+    this.requested = true;
     this.http.get<WhoAmI>(`${config.api.orders}/whoami`).subscribe({
       next: (me) => this.me.set(me),
       error: () => this.me.set({ subject: null, scopes: [], roles: [] }),
