@@ -70,12 +70,15 @@ describe('canReadGuard', () => {
     expect(await answer).toBe(true);
   });
 
-  it('sends /whoami only once when the shell asks too', () => {
+  it('sends /whoami only once when the shell asks too', async () => {
     const auth = setup(null);
     const http = TestBed.inject(HttpTestingController);
-    void run();
+    const answer = run();
     auth.load();
-    http.expectOne(`${config.api.orders}/whoami`);
+    http
+      .expectOne(`${config.api.orders}/whoami`)
+      .flush({ subject: 's', scopes: [], roles: ['Viewer'] });
+    expect(await answer).toBe(true);
   });
 });
 
