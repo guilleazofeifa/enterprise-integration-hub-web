@@ -1,15 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { config } from '../../core/config';
-import { ErpApi, ErpOrder } from '../../data/erp.api';
+import { ErpApi, ErpOrder, FaultSettings } from '../../data/erp.api';
 import { Order, OrdersApi } from '../../data/orders.api';
 
 type Side<T> = { state: 'ok'; value: T } | { state: 'missing' } | { state: 'error' };
@@ -136,6 +138,7 @@ const side = <T>(e: HttpErrorResponse): Side<T> =>
     }
     .compare {
       display: flex;
+      flex-wrap: wrap;
       gap: 1rem;
     }
     .col {
@@ -212,39 +215,87 @@ export class Erp implements OnInit {
       : { icon: 'check_circle', text: 'The hub and the ERP agree.' };
   });
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly lookups$ = new Subject<{ id: string; customerId: string }>();
+
+  constructor() {
+    // Viewers and Auditors can read the faults but not change them: no inputs, and no Enter-to-submit.
+    effect(() => (this.auth.canWrite() ? this.faults.enable() : this.faults.disable()));
+
+    // switchMap drops the answers of an older lookup, so the panel always matches the last one asked.
+    this.lookups$
+      .pipe(
+        switchMap(({ id, customerId }) =>
+          forkJoin({
+            hub: this.orders.get(customerId, id, true).pipe(this.toSide<Order>()),
+            erp: this.erp.order(id).pipe(this.toSide<ErpOrder>()),
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((r) => this.result.set(r));
+  }
+
   ngOnInit() {
+    this.loadFaults();
+  }
+
+  private loadFaults() {
     this.erp.faults().subscribe({
-      next: (f) => this.faults.setValue(f),
+      next: (f) => this.showFaults(f),
       error: () => this.faultsError.set(true),
     });
   }
 
-  saveFaults() {
-    this.erp.setFaults(this.faults.getRawValue()).subscribe((f) => {
-      this.faults.setValue(f);
-      this.snack.open('Faults applied.', 'Close', { duration: 3000 });
+  /** Only the three known fields: a field the mock adds later must not break the form. */
+  private showFaults(f: FaultSettings) {
+    this.faults.patchValue({
+      failureRate: f.failureRate,
+      latencyMs: f.latencyMs,
+      failureStatus: f.failureStatus,
     });
+  }
+
+  saveFaults() {
+    if (!this.auth.canWrite() || this.faults.invalid) return;
+    this.send(this.faults.getRawValue());
   }
 
   reset() {
-    this.faults.setValue({ failureRate: 0, latencyMs: 0, failureStatus: 503 });
-    this.saveFaults();
+    if (!this.auth.canWrite()) return;
+    this.send({ failureRate: 0, latencyMs: 0, failureStatus: 503 });
+  }
+
+  /** The form follows what the mock confirms; on a rejection the user is told why and the form shows the real state. */
+  private send(settings: FaultSettings) {
+    this.erp.setFaults(settings).subscribe({
+      next: (f) => {
+        this.showFaults(f);
+        this.snack.open('Faults applied.', 'Close', { duration: 3000 });
+      },
+      error: (e: HttpErrorResponse) => {
+        // The interceptor leaves 400s to the form, so say it here (the other statuses already got a toast).
+        if (e.status === 400) {
+          const detail = e.error?.errors?.faults?.[0] ?? 'The ERP mock rejected those values.';
+          this.snack.open(detail, 'Close', { duration: 6000 });
+        }
+        this.loadFaults();
+      },
+    });
   }
 
   compare() {
+    if (this.lookup.invalid) return;
     const { id, customerId } = this.lookup.getRawValue();
-    const next: Partial<Comparison> = {};
-    const publish = () => {
-      if (next.hub && next.erp) this.result.set(next as Comparison);
-    };
-    this.orders.get(customerId.trim(), id.trim()).subscribe({
-      next: (value) => ((next.hub = { state: 'ok', value }), publish()),
-      error: (e) => ((next.hub = side(e)), publish()),
-    });
-    this.erp.order(id.trim()).subscribe({
-      next: (value) => ((next.erp = { state: 'ok', value }), publish()),
-      error: (e) => ((next.erp = side(e)), publish()),
-    });
+    this.lookups$.next({ id: id.trim(), customerId: customerId.trim() });
+  }
+
+  private toSide<T>() {
+    return (source: Observable<T>) =>
+      source.pipe(
+        map((value): Side<T> => ({ state: 'ok', value })),
+        catchError((e: HttpErrorResponse) => of(side<T>(e))),
+      );
   }
 
   protected differs(field: (typeof FIELDS)[number]) {

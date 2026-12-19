@@ -1,6 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { config } from '../core/config';
+import { NOT_FOUND_IS_EXPECTED } from '../core/error.interceptor';
 
 /** Mirrors ErpMock.Erp.FaultSettings. The mock rejects values outside these ranges with a 400. */
 export interface FaultSettings {
@@ -37,6 +38,8 @@ export class ErpApi {
   }
 
   order(id: string) {
-    return this.http.get<ErpOrder>(`${this.url}/orders/${encodeURIComponent(id)}`);
+    return this.http.get<ErpOrder>(`${this.url}/orders/${encodeURIComponent(id)}`, {
+      context: new HttpContext().set(NOT_FOUND_IS_EXPECTED, true),
+    });
   }
 }

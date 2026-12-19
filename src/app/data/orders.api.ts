@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { config } from '../core/config';
+import { NOT_FOUND_IS_EXPECTED } from '../core/error.interceptor';
 
 export type OrderStatus = 'Pending' | 'Completed' | 'Failed';
 export const ORDER_STATUSES: OrderStatus[] = ['Pending', 'Completed', 'Failed'];
@@ -41,8 +42,12 @@ export class OrdersApi {
     return this.http.post<Order>(this.url, input);
   }
 
-  get(customerId: string, id: string) {
-    return this.http.get<Order>(`${this.url}/${id}`, { params: { customerId } });
+  /** `quiet` is for callers that explain a 404 themselves (the ERP comparison). */
+  get(customerId: string, id: string, quiet = false) {
+    return this.http.get<Order>(`${this.url}/${id}`, {
+      params: { customerId },
+      context: new HttpContext().set(NOT_FOUND_IS_EXPECTED, quiet),
+    });
   }
 
   update(order: Order, changes: { status: OrderStatus; amount: number }) {
