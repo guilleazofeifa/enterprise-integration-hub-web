@@ -39,7 +39,7 @@ El navegador llama directo a las APIs, así que necesitan CORS para `http://loca
 3. **Hecha.** Órdenes: búsqueda vía Query, crear, detalle por id + customerId, editar status/amount, manejo de 409.
 4. **Hecha.** Dashboard con summary (gráficos simples) y auto-refresh.
 5. Panel de fallos del ERP + vista de la orden en el ERP (comparar estado hub vs ERP) y enlaces de observabilidad.
-6. Docker: `Dockerfile` (build + nginx), servicio opcional en el compose del hub y docs.
+6. **Hecha.** Docker: `Dockerfile` (build + nginx) y `docker-compose.yml` con el servicio `web`, que se suma al compose del hub con `-f` (sin tocar el repo del hub); documentado en el README.
 7. Pulido: accesibilidad, i18n es/en opcional, README con arquitectura.
 
 ## Verificación

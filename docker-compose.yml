@@ -1,0 +1,15 @@
+# The web app next to a running hub. Start the hub first, then add this file to the same project:
+#
+#   docker compose -f ../enterprise_integration_hub/docker-compose.yml -f docker-compose.yml up --build -d web
+#
+# The app is served on http://localhost:4200 because that is the origin the Entra app registration
+# (redirect URI) and the hub's CORS setting (WEB_ORIGIN) already expect. The service URLs are compiled
+# into the bundle (src/app/core/config.ts) and point at the hub's published ports on localhost.
+services:
+  web:
+    build: .
+    image: hub/web:local
+    ports: ["4200:8080"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]

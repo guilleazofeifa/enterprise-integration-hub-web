@@ -10,6 +10,19 @@ Administrator and Operator read and write, Viewer reads, Auditor has no order or
 
 Service URLs and the Entra ids are in `src/app/core/config.ts`.
 
+## Run it in Docker
+Instead of `npm start`, build and serve the app with nginx, next to a running hub:
+
+```
+docker compose -f ../enterprise_integration_hub/docker-compose.yml -f docker-compose.yml up --build -d web
+```
+
+It is published on http://localhost:4200 (container port 8080) on purpose: that is the origin of the Entra redirect URI and of the hub's
+default `WEB_ORIGIN` for CORS, so nothing needs to change. Stop any `npm start` first, since both want that port.
+The service URLs are compiled into the bundle (`src/app/core/config.ts`), so they point at the hub's ports on localhost; serving the app from
+another address means changing `redirectUri` and the Entra registration, and starting the hub with `WEB_ORIGIN` set to that address.
+The image is two stages (Node 24 build, then `nginx-unprivileged`); nginx serves `index.html` for every route so deep links work.
+
 **Known requirement:** the browser calls the APIs directly, so they must allow CORS from `http://localhost:4200`.
 The hub only enables that in Development (and the compose file runs Production), and the ERP mock has no CORS at all; see the hub PR that fixes it.
 
@@ -17,4 +30,4 @@ The hub only enables that in Development (and the compose file runs Production),
 `npm start` (dev server) · `npm run build` · `npm test` (Vitest)
 
 ## Phases
-1. Shell, sign-in, role-based menu (done) · 2. Customers (done) · 3. Orders (done) · 4. Dashboard (done) · 5. ERP faults and ops links · 6. Docker · 7. Polish
+1. Shell, sign-in, role-based menu (done) · 2. Customers (done) · 3. Orders (done) · 4. Dashboard (done) · 5. ERP faults and ops links (done) · 6. Docker (done) · 7. Polish

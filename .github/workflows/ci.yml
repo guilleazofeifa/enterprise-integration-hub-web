@@ -14,3 +14,8 @@ jobs:
       - run: npx prettier --check "src/**/*.{ts,html,scss}"
       - run: npx ng build
       - run: npx ng test --watch=false
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hub/web:ci .
