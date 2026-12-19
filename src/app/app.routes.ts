@@ -14,7 +14,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       // Later phases replace each placeholder with its real, lazy-loaded feature.
-      { path: 'dashboard', canActivate: [canReadGuard], ...page('Dashboard') },
+      {
+        path: 'dashboard',
+        canActivate: [canReadGuard],
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
       {
         path: 'orders',
         canActivate: [canReadGuard],
