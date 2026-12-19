@@ -10,5 +10,6 @@ RUN npx ng build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY headers.inc /etc/nginx/headers.inc
 COPY --from=build /app/dist/enterprise-integration-hub-web/browser /usr/share/nginx/html
 EXPOSE 8080

@@ -19,3 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t hub/web:ci .
+      - name: Smoke test the image
+        run: |
+          docker run --rm hub/web:ci nginx -t
+          docker run -d --name web -p 4200:8080 hub/web:ci
+          sleep 2
+          curl -fsS http://localhost:4200/ | grep -q '<app-root'
+          curl -fsS http://localhost:4200/erp | grep -q '<app-root'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4200/missing.json)" = 404

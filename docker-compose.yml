@@ -1,10 +1,10 @@
-# The web app next to a running hub. Start the hub first, then add this file to the same project:
+# The web app, as its own compose project. It does not talk to the hub from the container: the browser calls the
+# hub's published ports on localhost (see src/app/core/config.ts), so the hub's own compose can run, or not, independently.
 #
-#   docker compose -f ../enterprise_integration_hub/docker-compose.yml -f docker-compose.yml up --build -d web
+#   docker compose up --build -d
 #
-# The app is served on http://localhost:4200 because that is the origin the Entra app registration
-# (redirect URI) and the hub's CORS setting (WEB_ORIGIN) already expect. The service URLs are compiled
-# into the bundle (src/app/core/config.ts) and point at the hub's published ports on localhost.
+# Served on http://localhost:4200 because that is the origin the Entra app registration (redirect URI) and the hub's
+# CORS setting (WEB_ORIGIN) already expect.
 services:
   web:
     build: .
