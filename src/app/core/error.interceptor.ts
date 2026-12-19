@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { catchError, throwError } from 'rxjs';
@@ -25,12 +25,16 @@ export function describeError(e: HttpErrorResponse): string {
   }
 }
 
+/** Set on a request whose 404 is an answer the page explains itself (no generic "Not found." toast). */
+export const NOT_FOUND_IS_EXPECTED = new HttpContextToken<boolean>(() => false);
+
 /** Validation errors (400 ValidationProblem) are shown next to the fields by the forms, so no snackbar for those. */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const snack = inject(MatSnackBar);
   return next(req).pipe(
     catchError((e: HttpErrorResponse) => {
-      if (e.status !== 400) {
+      const expected = e.status === 404 && req.context.get(NOT_FOUND_IS_EXPECTED);
+      if (e.status !== 400 && !expected) {
         snack.open(describeError(e), 'Close', { duration: 6000 });
       }
       return throwError(() => e);

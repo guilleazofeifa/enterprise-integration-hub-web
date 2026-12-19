@@ -2,9 +2,7 @@ import { Routes } from '@angular/router';
 import { MsalGuard } from '@azure/msal-angular';
 import { canReadGuard } from './core/role.guard';
 import { Shell } from './features/shell';
-import { Forbidden, Placeholder } from './features/placeholder';
-
-const page = (title: string) => ({ component: Placeholder, data: { title } });
+import { Forbidden } from './features/forbidden';
 
 export const routes: Routes = [
   {
@@ -13,7 +11,6 @@ export const routes: Routes = [
     canActivate: [MsalGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      // Later phases replace each placeholder with its real, lazy-loaded feature.
       {
         path: 'dashboard',
         canActivate: [canReadGuard],
@@ -29,7 +26,10 @@ export const routes: Routes = [
         canActivate: [canReadGuard],
         loadComponent: () => import('./features/customers/customers').then((m) => m.Customers),
       },
-      { path: 'erp', ...page('ERP mock') },
+      {
+        path: 'erp',
+        loadComponent: () => import('./features/erp/erp').then((m) => m.Erp),
+      },
       { path: 'forbidden', component: Forbidden },
     ],
   },
