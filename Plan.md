@@ -38,7 +38,7 @@ El navegador llama directo a las APIs, así que necesitan CORS para `http://loca
 2. **Hecha.** Clientes: lista, crear, editar con `If-Match` y manejo de 412.
 3. **Hecha.** Órdenes: búsqueda vía Query, crear, detalle por id + customerId, editar status/amount, manejo de 409.
 4. **Hecha.** Dashboard con summary (gráficos simples) y auto-refresh.
-5. Panel de fallos del ERP + vista de la orden en el ERP (comparar estado hub vs ERP) y enlaces de observabilidad.
+5. **Hecha.** Panel de fallos del ERP + vista de la orden en el ERP (comparar estado hub vs ERP) y enlaces de observabilidad (Aspire y Cosmos; Grafana no tiene URL local en el compose).
 6. Docker: `Dockerfile` (build + nginx), servicio opcional en el compose del hub y docs.
 7. Pulido: accesibilidad, i18n es/en opcional, README con arquitectura.
 
