@@ -22,8 +22,16 @@ jobs:
       - name: Smoke test the image
         run: |
           docker run --rm hub/web:ci nginx -t
-          docker run -d --name web -p 4200:8080 hub/web:ci
-          sleep 2
-          curl -fsS http://localhost:4200/ | grep -q '<app-root'
-          curl -fsS http://localhost:4200/erp | grep -q '<app-root'
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4200/missing.json)" = 404
+          # Same restrictions as docker-compose.yml.
+          docker run -d --name web --read-only --tmpfs /tmp -p 4200:8080 hub/web:ci
+          base=http://localhost:4200
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused "$base/" | grep -q '<app-root'
+          curl -fsS "$base/erp" | grep -q '<app-root'
+          # A missing file is a 404 and still carries the security headers.
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/missing.json")" = 404
+          curl -sI "$base/missing.json" | grep -qi '^x-content-type-options: nosniff'
+          # A real hashed bundle is served as JS and cached for good; index.html is not.
+          bundle=$(curl -fsS "$base/" | grep -oE 'main-[A-Za-z0-9_-]{8}\.js' | head -1)
+          test -n "$bundle"
+          curl -sI "$base/$bundle" | grep -qi '^cache-control: .*immutable'
+          curl -sI "$base/" | grep -qi '^cache-control: no-cache'
